@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Imágenes a PDF</title>
 <style>
-/* Layout: one column tool — settings strip, drop zone, grid of paper-shaped page cards, sticky export bar */
+/* Layout: one column tool — settings strip, drop zone, grid of paper-shaped page cards, sticky export bar; full-screen dark editor per page */
 :root {
   --bg: #f3f5f8;
   --surface: #ffffff;
@@ -25,7 +25,15 @@
   --paper: #ffffff;
   --danger: #b4332b;
   --shadow: 0 1px 2px rgba(20,30,60,.08), 0 4px 14px rgba(20,30,60,.06);
-  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* editor: always dark, like a photo darkroom */
+  --ed-bg: #0d1016;
+  --ed-panel: #171b24;
+  --ed-line: #2b3240;
+  --ed-fg: #e8ecf3;
+  --ed-muted: #98a2b5;
+  --ed-accent: #7d97ff;
+  --ed-accent-fg: #0d1222;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -47,7 +55,8 @@ html, body { background: var(--bg); color: var(--fg); margin: 0; }
 :root { padding-top: env(safe-area-inset-top, 0px); }
 [hidden] { display: none !important; }
 img { max-width: 100%; }
-body { font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+body { font-family: var(--sans); font-size: 15px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+body.locked { overflow: hidden; }
 .wrap {
   max-width: 1080px; margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -67,9 +76,7 @@ h1 { margin: 0; font-size: 1.6rem; font-weight: 600; letter-spacing: -.01em; tex
 .field { display: grid; gap: 4px; min-width: 0; }
 .field label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
 select, input[type="text"], input[type="range"] { width: 100%; font: inherit; color: var(--fg); }
-select, input[type="text"] {
-  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px;
-}
+select, input[type="text"] { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
 .range-row { display: flex; align-items: center; gap: 8px; }
 .range-row output { font-family: var(--mono); font-size: .85rem; min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
 input[type="range"] { accent-color: var(--accent); }
@@ -83,10 +90,7 @@ input[type="range"] { accent-color: var(--accent); }
 .drop strong { color: var(--fg); font-weight: 500; }
 
 button { font: inherit; cursor: pointer; }
-.btn {
-  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
-  border-radius: 7px; padding: 8px 14px; font-weight: 500;
-}
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 8px 14px; font-weight: 500; }
 .btn:hover { border-color: var(--muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .btn.primary:hover { filter: brightness(1.08); }
@@ -96,38 +100,27 @@ button { font: inherit; cursor: pointer; }
 .listhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .listhead h2 { margin: 0; font-size: 1rem; font-weight: 600; }
 .count { font-family: var(--mono); color: var(--muted); font-size: .85rem; font-weight: 400; margin-left: 6px; }
-.chip {
-  font-size: .75rem; background: var(--accent-soft); color: var(--fg);
-  border-radius: 999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 8px;
-}
+.chip { font-size: .75rem; background: var(--accent-soft); color: var(--fg); border-radius: 999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 8px; }
 .chip button { border: 0; background: none; color: var(--accent); padding: 0; font-weight: 600; font-size: .75rem; }
 
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px;
-  display: grid; gap: 8px; min-width: 0; transition: transform .12s, border-color .12s;
-}
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; min-width: 0; transition: transform .12s, border-color .12s; }
 .card[draggable="true"] { cursor: grab; }
 .card.dragging { opacity: .4; }
 .card.target { border-color: var(--accent); transform: scale(1.02); }
-.sheet {
-  background: var(--paper); box-shadow: var(--shadow); width: 100%; max-width: 100%;
-  position: relative; overflow: hidden; border-radius: 2px;
-}
+.sheet { background: var(--paper); box-shadow: var(--shadow); width: 100%; max-width: 100%; position: relative; overflow: hidden; border-radius: 2px; cursor: pointer; border: 0; padding: 0; display: block; }
 .sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.badge { position: absolute; right: 6px; bottom: 6px; background: var(--accent); color: var(--accent-fg); font-size: .65rem; font-weight: 600; border-radius: 4px; padding: 1px 5px; letter-spacing: .03em; }
 .meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
 .pg { font-family: var(--mono); font-size: .8rem; font-weight: 500; }
 .name { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tools { display: flex; gap: 4px; }
-.icon {
-  flex: 1; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
-  border-radius: 6px; padding: 5px 0; display: grid; place-items: center;
-}
+.icon { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 6px 0; display: grid; place-items: center; }
 .icon:hover { border-color: var(--muted); }
+.icon.edit { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
 .icon.del:hover { color: var(--danger); border-color: var(--danger); }
-.icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon svg, .ebtn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icon:disabled { opacity: .35; cursor: default; }
-
 .empty { color: var(--muted); text-align: center; padding: 30px 0; }
 
 .bar {
@@ -140,9 +133,62 @@ button { font: inherit; cursor: pointer; }
 .bar-inner { max-width: 1080px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .status { color: var(--muted); font-size: .88rem; min-width: 0; }
 .status.err { color: var(--danger); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .touch { display: none; }
 @media (hover: none) { .desk { display: none; } .touch { display: inline; } }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- editor ---------- */
+.editor {
+  position: fixed; inset: 0; z-index: 30; background: var(--ed-bg); color: var(--ed-fg);
+  display: flex; flex-direction: column; color-scheme: dark;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.ed-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+}
+.ed-title { font-weight: 600; font-size: .95rem; }
+.ebtn { border: 1px solid var(--ed-line); background: transparent; color: var(--ed-fg); border-radius: 7px; padding: 8px 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.ebtn.primary { background: var(--ed-accent); border-color: var(--ed-accent); color: var(--ed-accent-fg); }
+.ebtn.sel { border-color: var(--ed-accent); color: var(--ed-accent); }
+.ebtn:focus-visible, .tab:focus-visible, .fchip:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 2px; }
+.stage { flex: 1; min-height: 0; position: relative; touch-action: none; overflow: hidden; }
+.imgbox { position: absolute; }
+.imgbox canvas { width: 100%; height: 100%; display: block; }
+.crop { position: absolute; box-shadow: 0 0 0 9999px rgba(5,7,12,.62); outline: 1.5px solid #fff; cursor: move; touch-action: none; }
+.crop::before, .crop::after { content: ""; position: absolute; pointer-events: none; border: 0 solid rgba(255,255,255,.35); }
+.crop::before { left: 33.33%; right: 33.33%; top: 0; bottom: 0; border-left-width: 1px; border-right-width: 1px; }
+.crop::after { top: 33.33%; bottom: 33.33%; left: 0; right: 0; border-top-width: 1px; border-bottom-width: 1px; }
+.h { position: absolute; width: 36px; height: 36px; touch-action: none; z-index: 1; }
+.h::after { content: ""; position: absolute; width: 16px; height: 16px; border: 3.5px solid #fff; }
+.h.nw { left: -18px; top: -18px; cursor: nwse-resize; } .h.nw::after { left: 16px; top: 16px; border-right: 0; border-bottom: 0; }
+.h.ne { right: -18px; top: -18px; cursor: nesw-resize; } .h.ne::after { right: 16px; top: 16px; border-left: 0; border-bottom: 0; }
+.h.sw { left: -18px; bottom: -18px; cursor: nesw-resize; } .h.sw::after { left: 16px; bottom: 16px; border-right: 0; border-top: 0; }
+.h.se { right: -18px; bottom: -18px; cursor: nwse-resize; } .h.se::after { right: 16px; bottom: 16px; border-left: 0; border-top: 0; }
+.ed-panel {
+  background: var(--ed-panel); border-top: 1px solid var(--ed-line);
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  display: grid; gap: 12px;
+}
+.ed-panel > * { max-width: 640px; width: 100%; margin: 0 auto; }
+.tabs { display: flex; gap: 4px; background: var(--ed-bg); border-radius: 9px; padding: 3px; }
+.tab { flex: 1; border: 0; background: transparent; color: var(--ed-muted); border-radius: 7px; padding: 7px 0; font-weight: 500; font-size: .88rem; }
+.tab[aria-selected="true"] { background: var(--ed-panel); color: var(--ed-fg); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row .lbl { color: var(--ed-muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
+.sliders { display: grid; gap: 6px; }
+.sl { display: grid; grid-template-columns: 6.5em 1fr 3em; align-items: center; gap: 10px; }
+.sl label { font-size: .88rem; }
+.sl input { accent-color: var(--ed-accent); width: 100%; }
+.sl output { font-family: var(--mono); font-size: .82rem; text-align: right; color: var(--ed-muted); font-variant-numeric: tabular-nums; }
+.filters { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.fchip { flex: none; border: 0; background: none; color: var(--ed-muted); padding: 0; display: grid; gap: 4px; justify-items: center; font-size: .78rem; }
+.fchip canvas { width: 64px; height: 64px; border-radius: 8px; border: 2px solid transparent; display: block; background: #fff; }
+.fchip[aria-pressed="true"] { color: var(--ed-fg); }
+.fchip[aria-pressed="true"] canvas { border-color: var(--ed-accent); }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.link { border: 0; background: none; color: var(--ed-accent); padding: 4px 0; font-weight: 500; font-size: .88rem; }
+.link.muted { color: var(--ed-muted); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -151,7 +197,7 @@ button { font: inherit; cursor: pointer; }
 <div class="wrap">
   <header>
     <h1>Imágenes a PDF</h1>
-    <p class="sub">Todo se procesa en tu navegador; las imágenes no se suben a ningún lado.</p>
+    <p class="sub">Todo se procesa en tu dispositivo; las imágenes no se suben a ningún lado.</p>
   </header>
 
   <section class="settings" aria-label="Opciones del PDF">
@@ -197,7 +243,7 @@ button { font: inherit; cursor: pointer; }
       <h2>Páginas<span class="count" id="count"></span></h2>
       <span class="chip" id="sampleChip" hidden>Son páginas de ejemplo <button type="button" id="clearSamples">Quitar</button></span>
     </div>
-    <p class="sub" style="font-size:.85rem;margin:4px 0 12px"><span class="desk">Arrastra las tarjetas para cambiar el orden, o usa las flechas.</span><span class="touch">Usa las flechas para cambiar el orden.</span></p>
+    <p class="sub" style="font-size:.85rem;margin:4px 0 12px">Toca una página para recortarla o ajustar el color. <span class="desk">Arrastra las tarjetas para cambiar el orden, o usa las flechas.</span><span class="touch">Usa las flechas para cambiar el orden.</span></p>
     <div class="grid" id="grid"></div>
     <p class="empty" id="empty" hidden>Aún no hay imágenes. Agrega algunas para empezar.</p>
   </section>
@@ -214,69 +260,246 @@ button { font: inherit; cursor: pointer; }
   </div>
 </div>
 
+<div class="editor" id="editor" role="dialog" aria-modal="true" aria-labelledby="edTitle" hidden>
+  <div class="ed-top">
+    <button class="ebtn" id="edCancel" type="button">Cancelar</button>
+    <span class="ed-title" id="edTitle">Editar página</span>
+    <button class="ebtn primary" id="edDone" type="button">Listo</button>
+  </div>
+  <div class="stage" id="stage">
+    <div class="imgbox" id="imgbox">
+      <canvas id="edCanvas"></canvas>
+      <div class="crop" id="crop" hidden>
+        <div class="h nw" data-h="nw"></div><div class="h ne" data-h="ne"></div>
+        <div class="h sw" data-h="sw"></div><div class="h se" data-h="se"></div>
+      </div>
+    </div>
+  </div>
+  <div class="ed-panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="crop" aria-selected="true" type="button">Recortar</button>
+      <button class="tab" role="tab" data-tab="adjust" aria-selected="false" type="button">Ajustes</button>
+      <button class="tab" role="tab" data-tab="filter" aria-selected="false" type="button">Filtros</button>
+    </div>
+
+    <div id="pCrop" class="sliders">
+      <div class="row">
+        <span class="lbl">Formato</span>
+        <button class="ebtn sel" data-ratio="free" type="button">Libre</button>
+        <button class="ebtn" data-ratio="a4" type="button">A4</button>
+        <button class="ebtn" data-ratio="1" type="button">1:1</button>
+      </div>
+      <div class="foot">
+        <div class="row">
+          <button class="ebtn" id="rotL" type="button" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Girar</button>
+          <button class="ebtn" id="rotR" type="button" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Girar</button>
+        </div>
+        <button class="link muted" id="cropReset" type="button">Quitar recorte</button>
+      </div>
+    </div>
+
+    <div id="pAdjust" class="sliders" hidden>
+      <div class="sl"><label for="aB">Brillo</label><input type="range" id="aB" min="-100" max="100" value="0"><output id="aBo">0</output></div>
+      <div class="sl"><label for="aC">Contraste</label><input type="range" id="aC" min="-100" max="100" value="0"><output id="aCo">0</output></div>
+      <div class="sl"><label for="aS">Saturación</label><input type="range" id="aS" min="-100" max="100" value="0"><output id="aSo">0</output></div>
+      <div class="sl"><label for="aT">Calidez</label><input type="range" id="aT" min="-100" max="100" value="0"><output id="aTo">0</output></div>
+      <div class="foot">
+        <button class="link" data-all type="button">Aplicar color a todas las páginas</button>
+        <button class="link muted" id="adjReset" type="button">Restablecer</button>
+      </div>
+    </div>
+
+    <div id="pFilter" class="sliders" hidden>
+      <div class="filters" id="filters"></div>
+      <div class="foot">
+        <button class="link" data-all type="button">Aplicar color a todas las páginas</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="jspdf.umd.min.js"></script>
 <script>
 (function () {
   const PAPER = { a4: [210, 297], letter: [215.9, 279.4], oficio: [215.9, 330.2] };
-  const MAX_PX = 3000;
+  const FULL_PX = 3000, PREVIEW_PX = 1400, THUMB_PX = 420;
+  const FILTERS = [
+    ["none", "Original"], ["auto", "Auto"], ["doc", "Documento"],
+    ["docc", "Doc. color"], ["gray", "Gris"], ["bw", "B/N"]
+  ];
   const $ = (id) => document.getElementById(id);
   const grid = $("grid"), statusEl = $("status");
-  let pages = []; // {id, name, canvas (rotated 0), rot, sample}
+  let pages = []; // {id, name, file?, full?, w, h, preview, thumb, edit, sample}
   let uid = 0;
+
+  const newEdit = () => ({ rot: 0, crop: { x: 0, y: 0, w: 1, h: 1 }, filter: "none", b: 0, c: 0, s: 0, t: 0 });
+  const cloneEdit = (e) => ({ ...e, crop: { ...e.crop } });
 
   const ICONS = {
     left: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
     right: '<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
     rot: '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>',
     del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
   };
 
   function setStatus(msg, err) { statusEl.textContent = msg || ""; statusEl.classList.toggle("err", !!err); }
 
-  // ---------- loading images ----------
-  function loadImage(file) {
+  // ---------- canvas helpers ----------
+  function mk(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+  function fitCanvas(src, maxSide) {
+    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+    const s = Math.min(1, maxSide / Math.max(sw, sh));
+    const c = mk(sw * s, sh * s), x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingQuality = "high";
+    x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+  function loadImage(blob) {
     return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
+      const url = URL.createObjectURL(blob);
       const img = new Image();
       img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("no se pudo leer")); };
       img.src = url;
     });
   }
-  function toCanvas(img) {
-    let w = img.naturalWidth, h = img.naturalHeight;
-    const s = Math.min(1, MAX_PX / Math.max(w, h));
-    w = Math.round(w * s); h = Math.round(h * s);
-    const c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
-    return c;
+
+  // ---------- image processing ----------
+  const clamp = (v) => v < 0 ? 0 : v > 255 ? 255 : v;
+  function isPlain(e) { return e.filter === "none" && !e.b && !e.c && !e.s && !e.t; }
+
+  // rotate + crop, then colour work
+  function process(src, e) {
+    const W = src.width, H = src.height, r = e.rot;
+    const rw = r % 180 ? H : W, rh = r % 180 ? W : H;
+    const cx = Math.round(e.crop.x * rw), cy = Math.round(e.crop.y * rh);
+    const cw = Math.max(1, Math.round(e.crop.w * rw)), ch = Math.max(1, Math.round(e.crop.h * rh));
+    const out = mk(cw, ch), x = out.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, cw, ch);
+    x.imageSmoothingQuality = "high";
+    x.translate(-cx, -cy);
+    x.translate(rw / 2, rh / 2);
+    x.rotate(r * Math.PI / 180);
+    x.drawImage(src, -W / 2, -H / 2);
+    if (!isPlain(e)) colour(out, e);
+    return out;
   }
+
+  // paper background estimate: shrink, take local max (paper is the bright part), blur back up
+  function background(c) {
+    const k = Math.max(1, Math.round(Math.max(c.width, c.height) / 48));
+    const sw = Math.max(1, Math.round(c.width / k)), sh = Math.max(1, Math.round(c.height / k));
+    const s = mk(sw, sh), sx = s.getContext("2d");
+    sx.imageSmoothingQuality = "high";
+    sx.drawImage(c, 0, 0, sw, sh);
+    const d = sx.getImageData(0, 0, sw, sh), a = d.data, o = new Uint8ClampedArray(a.length);
+    const R = 2;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      let mr = 0, mg = 0, mb = 0;
+      for (let yy = Math.max(0, y - R); yy <= Math.min(sh - 1, y + R); yy++)
+        for (let xx = Math.max(0, x - R); xx <= Math.min(sw - 1, x + R); xx++) {
+          const i = (yy * sw + xx) * 4;
+          if (a[i] > mr) mr = a[i]; if (a[i + 1] > mg) mg = a[i + 1]; if (a[i + 2] > mb) mb = a[i + 2];
+        }
+      const j = (y * sw + x) * 4; o[j] = mr; o[j + 1] = mg; o[j + 2] = mb; o[j + 3] = 255;
+    }
+    sx.putImageData(new ImageData(o, sw, sh), 0, 0);
+    const big = mk(c.width, c.height), bx = big.getContext("2d");
+    bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = "high";
+    bx.drawImage(s, 0, 0, c.width, c.height);
+    return bx.getImageData(0, 0, c.width, c.height).data;
+  }
+
+  function levels(a) {
+    const h = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+    const n = a.length / 4, step = Math.max(1, Math.floor(n / 200000));
+    let cnt = 0;
+    for (let i = 0; i < a.length; i += 4 * step) { h[0][a[i]]++; h[1][a[i + 1]]++; h[2][a[i + 2]]++; cnt++; }
+    return h.map((hist) => {
+      let lo = 0, hi = 255, acc = 0;
+      while (lo < 255 && (acc += hist[lo]) < cnt * 0.005) lo++;
+      acc = 0;
+      while (hi > 0 && (acc += hist[hi]) < cnt * 0.005) hi--;
+      if (hi - lo < 30) { lo = 0; hi = 255; }
+      const lut = new Uint8ClampedArray(256);
+      for (let v = 0; v < 256; v++) lut[v] = (v - lo) * 255 / (hi - lo);
+      return lut;
+    });
+  }
+
+  function colour(c, e) {
+    const x = c.getContext("2d");
+    const img = x.getImageData(0, 0, c.width, c.height), a = img.data;
+    const f = e.filter;
+    const docLike = f === "doc" || f === "docc" || f === "bw";
+    const bg = docLike ? background(c) : null;
+    const lv = f === "auto" ? levels(a) : null;
+    // brightness + contrast as one LUT
+    const cc = e.c * 1.6, cf = (259 * (cc + 255)) / (255 * (259 - cc)), bb = e.b * 1.1;
+    const bc = new Float32Array(256);
+    for (let v = 0; v < 256; v++) bc[v] = cf * (v + bb - 128) + 128;
+    // document curve: push paper to white, deepen ink
+    const dc = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) dc[v] = (v - 70) * 255 / (232 - 70);
+    const warm = e.t * 0.35, sat = 1 + e.s / 100, gray = f === "gray" || f === "doc" || f === "bw";
+    for (let i = 0; i < a.length; i += 4) {
+      let r = a[i], g = a[i + 1], b = a[i + 2];
+      if (bg) {
+        r = clamp(r * 255 / Math.max(bg[i], 1));
+        g = clamp(g * 255 / Math.max(bg[i + 1], 1));
+        b = clamp(b * 255 / Math.max(bg[i + 2], 1));
+        r = dc[r | 0]; g = dc[g | 0]; b = dc[b | 0];
+      }
+      if (lv) { r = lv[0][r]; g = lv[1][g]; b = lv[2][b]; }
+      r = bc[r | 0]; g = bc[g | 0]; b = bc[b | 0];
+      if (warm) { r += warm; b -= warm; }
+      const L = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (gray) { r = g = b = L; }
+      else if (sat !== 1) { r = L + (r - L) * sat; g = L + (g - L) * sat; b = L + (b - L) * sat; }
+      if (f === "bw") { r = g = b = L > 165 ? 255 : 0; }
+      a[i] = clamp(r); a[i + 1] = clamp(g); a[i + 2] = clamp(b);
+    }
+    x.putImageData(img, 0, 0);
+  }
+
+  function refreshThumb(p) { p.thumb = process(p.small || (p.small = fitCanvas(p.preview, THUMB_PX)), p.edit); }
+
+  // ---------- loading ----------
   async function addFiles(files) {
     const list = [...files].filter(f => f.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|bmp|avif)$/i.test(f.name));
-    if (!list.length) { setStatus("Esos archivos no son imágenes que el navegador pueda leer.", true); return; }
+    if (!list.length) { setStatus("Esos archivos no son imágenes que se puedan leer.", true); return; }
     if (pages.some(p => p.sample)) pages = pages.filter(p => !p.sample);
-    let failed = [];
-    setStatus("Cargando " + list.length + (list.length === 1 ? " imagen…" : " imágenes…"));
+    const failed = [];
+    let n = 0;
     for (const f of list) {
-      try { const img = await loadImage(f); pages.push({ id: ++uid, name: f.name || "imagen pegada", canvas: toCanvas(img), rot: 0 }); }
-      catch (e) { failed.push(f.name); }
+      setStatus("Cargando imagen " + (++n) + " de " + list.length + "…");
+      try {
+        const img = await loadImage(f);
+        const p = { id: ++uid, name: f.name || "imagen pegada", file: f, w: img.naturalWidth, h: img.naturalHeight, preview: fitCanvas(img, PREVIEW_PX), edit: newEdit() };
+        refreshThumb(p);
+        pages.push(p);
+      } catch (e) { failed.push(f.name); }
     }
     render();
     setStatus(failed.length ? "No se pudieron leer: " + failed.join(", ") + " (HEIC no es compatible en la mayoría de navegadores)." : "", !!failed.length);
   }
+  async function getFull(p) {
+    if (p.full) return p.full;
+    return fitCanvas(await loadImage(p.file), FULL_PX);
+  }
 
   // ---------- geometry ----------
-  function rotatedSize(p) { const c = p.canvas; return p.rot % 180 ? [c.height, c.width] : [c.width, c.height]; }
+  function outSize(p) {
+    const e = p.edit, rw = e.rot % 180 ? p.h : p.w, rh = e.rot % 180 ? p.w : p.h;
+    return [rw * e.crop.w, rh * e.crop.h];
+  }
   function pageLayout(p) {
-    const [iw, ih] = rotatedSize(p);
-    const size = $("size").value, orient = $("orient").value;
-    const m = +$("margin").value;
+    const [iw, ih] = outSize(p);
+    const size = $("size").value, orient = $("orient").value, m = +$("margin").value;
     let pw, ph;
     if (size === "fit") {
-      // keep image at ~96 dpi-equivalent but cap to A4-ish long side of 297mm
       const long = 297, r = iw / ih;
       if (r >= 1) { pw = long; ph = long / r; } else { ph = long; pw = long * r; }
       pw += 2 * m; ph += 2 * m;
@@ -286,28 +509,12 @@ button { font: inherit; cursor: pointer; }
       if (land) [pw, ph] = [ph, pw];
     }
     const aw = Math.max(1, pw - 2 * m), ah = Math.max(1, ph - 2 * m);
-    const s = Math.min(aw / iw, ah / ih);
-    const w = iw * s, h = ih * s;
+    const s = Math.min(aw / iw, ah / ih), w = iw * s, h = ih * s;
     return { pw, ph, x: (pw - w) / 2, y: (ph - h) / 2, w, h };
   }
-  function drawRotated(ctx, p, x, y, w, h) {
-    const c = p.canvas;
-    ctx.save();
-    ctx.translate(x + w / 2, y + h / 2);
-    ctx.rotate(p.rot * Math.PI / 180);
-    const dw = p.rot % 180 ? h : w, dh = p.rot % 180 ? w : h;
-    ctx.drawImage(c, -dw / 2, -dh / 2, dw, dh);
-    ctx.restore();
-  }
-  function rotatedCanvas(p) {
-    if (!p.rot) return p.canvas;
-    const [w, h] = rotatedSize(p);
-    const c = document.createElement("canvas"); c.width = w; c.height = h;
-    drawRotated(c.getContext("2d"), p, 0, 0, w, h);
-    return c;
-  }
+  function rotateCrop(c) { return { x: 1 - (c.y + c.h), y: c.x, w: c.h, h: c.w }; } // 90° clockwise
 
-  // ---------- render ----------
+  // ---------- render list ----------
   function drawThumb(sheet, p) {
     const L = pageLayout(p);
     sheet.style.aspectRatio = L.pw + " / " + L.ph;
@@ -316,49 +523,50 @@ button { font: inherit; cursor: pointer; }
     cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-    drawRotated(ctx, p, L.x * k, L.y * k, L.w * k, L.h * k);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(p.thumb, L.x * k, L.y * k, L.w * k, L.h * k);
   }
+  function edited(p) { const e = p.edit; return !isPlain(e) || e.crop.w < 1 || e.crop.h < 1; }
   function render() {
     grid.textContent = "";
     pages.forEach((p, i) => {
       const card = document.createElement("div");
       card.className = "card"; card.draggable = true; card.dataset.id = p.id;
       card.innerHTML =
-        '<div class="sheet"><canvas></canvas></div>' +
+        '<button class="sheet" type="button" data-act="edit" aria-label="Editar página ' + (i + 1) + '"><canvas></canvas>' + (edited(p) ? '<span class="badge">EDITADA</span>' : '') + '</button>' +
         '<div class="meta"><span class="pg">' + String(i + 1).padStart(2, "0") + '</span><span class="name"></span></div>' +
         '<div class="tools">' +
-          '<button class="icon" data-act="left" aria-label="Mover antes" title="Mover antes"' + (i === 0 ? " disabled" : "") + '>' + ICONS.left + '</button>' +
-          '<button class="icon" data-act="right" aria-label="Mover después" title="Mover después"' + (i === pages.length - 1 ? " disabled" : "") + '>' + ICONS.right + '</button>' +
-          '<button class="icon" data-act="rot" aria-label="Girar 90°" title="Girar 90°">' + ICONS.rot + '</button>' +
-          '<button class="icon del" data-act="del" aria-label="Quitar" title="Quitar">' + ICONS.del + '</button>' +
+          '<button class="icon" type="button" data-act="left" aria-label="Mover antes" title="Mover antes"' + (i === 0 ? " disabled" : "") + '>' + ICONS.left + '</button>' +
+          '<button class="icon" type="button" data-act="right" aria-label="Mover después" title="Mover después"' + (i === pages.length - 1 ? " disabled" : "") + '>' + ICONS.right + '</button>' +
+          '<button class="icon edit" type="button" data-act="edit" aria-label="Recortar y ajustar" title="Recortar y ajustar">' + ICONS.edit + '</button>' +
+          '<button class="icon" type="button" data-act="rot" aria-label="Girar 90°" title="Girar 90°">' + ICONS.rot + '</button>' +
+          '<button class="icon del" type="button" data-act="del" aria-label="Quitar" title="Quitar">' + ICONS.del + '</button>' +
         '</div>';
-      card.querySelector(".name").textContent = p.name;
-      card.querySelector(".name").title = p.name;
+      const nm = card.querySelector(".name"); nm.textContent = p.name; nm.title = p.name;
       drawThumb(card.querySelector(".sheet"), p);
       grid.appendChild(card);
     });
     $("empty").hidden = pages.length > 0;
     $("count").textContent = pages.length ? "· " + pages.length : "";
     $("sampleChip").hidden = !pages.some(p => p.sample);
-    $("make").disabled = !pages.length;
-    $("share").disabled = !pages.length;
-    $("clearAll").disabled = !pages.length;
+    $("make").disabled = $("share").disabled = $("clearAll").disabled = !pages.length;
   }
 
   grid.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const b = e.target.closest("[data-act]"); if (!b) return;
     const id = +b.closest(".card").dataset.id, i = pages.findIndex(p => p.id === id);
     const act = b.dataset.act;
+    if (act === "edit") { openEditor(i); return; }
     if (act === "left" && i > 0) [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]];
     if (act === "right" && i < pages.length - 1) [pages[i + 1], pages[i]] = [pages[i], pages[i + 1]];
-    if (act === "rot") pages[i].rot = (pages[i].rot + 90) % 360;
+    if (act === "rot") { const p = pages[i]; p.edit.rot = (p.edit.rot + 90) % 360; p.edit.crop = rotateCrop(p.edit.crop); refreshThumb(p); }
     if (act === "del") pages.splice(i, 1);
     render();
     const again = grid.querySelector('.card[data-id="' + id + '"] button[data-act="' + act + '"]');
     if (again && !again.disabled) again.focus();
   });
 
-  // drag to reorder
+  // drag to reorder (desktop)
   let dragId = null;
   grid.addEventListener("dragstart", (e) => {
     const c = e.target.closest(".card"); if (!c) return;
@@ -399,60 +607,233 @@ button { font: inherit; cursor: pointer; }
     if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); }
   });
   document.addEventListener("paste", (e) => {
+    if (!$("editor").hidden) return;
     const files = [...(e.clipboardData?.items || [])].filter(it => it.kind === "file").map(it => it.getAsFile()).filter(Boolean);
     if (files.length) { e.preventDefault(); addFiles(files); }
   });
-
-  ["size", "orient", "margin"].forEach(id => $(id).addEventListener("input", () => {
-    $("marginOut").textContent = $("margin").value + " mm";
-    render();
-  }));
+  ["size", "orient", "margin"].forEach(id => $(id).addEventListener("input", () => { $("marginOut").textContent = $("margin").value + " mm"; render(); }));
   $("quality").addEventListener("input", () => { $("qualityOut").textContent = $("quality").value + " %"; });
   $("clearSamples").addEventListener("click", () => { pages = pages.filter(p => !p.sample); render(); });
 
-  // two-step clear (no confirm() in the viewer)
   let clearArmed = null;
   $("clearAll").addEventListener("click", () => {
     const b = $("clearAll");
-    if (!clearArmed) {
-      b.textContent = "¿Vaciar todo?";
-      clearArmed = setTimeout(() => { b.textContent = "Vaciar"; clearArmed = null; }, 3000);
-      return;
-    }
+    if (!clearArmed) { b.textContent = "¿Vaciar todo?"; clearArmed = setTimeout(() => { b.textContent = "Vaciar"; clearArmed = null; }, 3000); return; }
     clearTimeout(clearArmed); clearArmed = null; b.textContent = "Vaciar";
     pages = []; render(); setStatus("");
   });
 
+  // ---------- editor ----------
+  const ed = { i: -1, e: null, base: null, tab: "crop", ratio: "free", box: null };
+  const stage = $("stage"), imgbox = $("imgbox"), edCanvas = $("edCanvas"), cropEl = $("crop");
+  const sliders = { b: "aB", c: "aC", s: "aS", t: "aT" };
+
+  function openEditor(i) {
+    const p = pages[i]; if (!p) return;
+    ed.i = i; ed.e = cloneEdit(p.edit); ed.base = p.preview; ed.ratio = "free";
+    $("edTitle").textContent = "Página " + (i + 1) + " de " + pages.length;
+    syncControls(); setRatioButtons();
+    $("editor").hidden = false; document.body.classList.add("locked");
+    try { history.pushState({ editor: 1 }, ""); } catch (_) {}
+    setTab("crop");
+    buildFilterChips();
+    $("edDone").focus();
+  }
+  function hideEditor() { $("editor").hidden = true; document.body.classList.remove("locked"); ed.i = -1; }
+  function leaveEditor() {
+    if (history.state && history.state.editor) history.back(); else hideEditor();
+  }
+  window.addEventListener("popstate", () => { if (!$("editor").hidden) hideEditor(); });
+  $("edCancel").addEventListener("click", leaveEditor);
+  $("edDone").addEventListener("click", () => {
+    const p = pages[ed.i];
+    if (p) { p.edit = cloneEdit(ed.e); refreshThumb(p); render(); }
+    leaveEditor();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("editor").hidden) leaveEditor(); });
+
+  function setTab(t) {
+    ed.tab = t;
+    document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"));
+    $("pCrop").hidden = t !== "crop"; $("pAdjust").hidden = t !== "adjust"; $("pFilter").hidden = t !== "filter";
+    draw();
+  }
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+  function syncControls() {
+    for (const k in sliders) { $(sliders[k]).value = ed.e[k]; $(sliders[k] + "o").textContent = ed.e[k]; }
+  }
+  for (const k in sliders) {
+    $(sliders[k]).addEventListener("input", (ev) => { ed.e[k] = +ev.target.value; $(sliders[k] + "o").textContent = ed.e[k]; queueDraw(); });
+    $(sliders[k]).addEventListener("dblclick", () => { ed.e[k] = 0; syncControls(); queueDraw(); });
+  }
+  $("adjReset").addEventListener("click", () => { ed.e.b = ed.e.c = ed.e.s = ed.e.t = 0; syncControls(); draw(); });
+  document.querySelectorAll("[data-all]").forEach(b => b.addEventListener("click", () => {
+    const n = pages.length;
+    pages.forEach((p) => { p.edit.filter = ed.e.filter; p.edit.b = ed.e.b; p.edit.c = ed.e.c; p.edit.s = ed.e.s; p.edit.t = ed.e.t; });
+    const p = pages[ed.i]; if (p) p.edit.rot = ed.e.rot, p.edit.crop = { ...ed.e.crop };
+    pages.forEach(refreshThumb);
+    render(); leaveEditor();
+    setStatus("Color aplicado a las " + n + " páginas.");
+  }));
+
+  let raf = 0;
+  function queueDraw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+  function draw() {
+    if (ed.i < 0) return;
+    const e = ed.tab === "crop" ? { ...ed.e, crop: { x: 0, y: 0, w: 1, h: 1 } } : ed.e;
+    const out = process(ed.base, e);
+    edCanvas.width = out.width; edCanvas.height = out.height;
+    edCanvas.getContext("2d").drawImage(out, 0, 0);
+    layoutBox();
+  }
+  function layoutBox() {
+    const pad = 22, sw = stage.clientWidth - pad * 2, sh = stage.clientHeight - pad * 2;
+    const ar = edCanvas.width / edCanvas.height;
+    let w = sw, h = sw / ar;
+    if (h > sh) { h = sh; w = sh * ar; }
+    w = Math.max(1, w); h = Math.max(1, h);
+    ed.box = { w, h };
+    Object.assign(imgbox.style, { width: w + "px", height: h + "px", left: (stage.clientWidth - w) / 2 + "px", top: (stage.clientHeight - h) / 2 + "px" });
+    cropEl.hidden = ed.tab !== "crop";
+    placeCrop();
+  }
+  window.addEventListener("resize", () => { if (!$("editor").hidden) layoutBox(); });
+  function placeCrop() {
+    const c = ed.e.crop;
+    Object.assign(cropEl.style, { left: c.x * 100 + "%", top: c.y * 100 + "%", width: c.w * 100 + "%", height: c.h * 100 + "%" });
+  }
+
+  // rotation inside editor
+  function rotEd(times) {
+    for (let k = 0; k < times; k++) { ed.e.rot = (ed.e.rot + 90) % 360; ed.e.crop = rotateCrop(ed.e.crop); }
+    if (ed.ratio !== "free") applyRatio(ed.ratio);
+    draw();
+  }
+  $("rotR").addEventListener("click", () => rotEd(1));
+  $("rotL").addEventListener("click", () => rotEd(3));
+  $("cropReset").addEventListener("click", () => { ed.ratio = "free"; setRatioButtons(); ed.e.crop = { x: 0, y: 0, w: 1, h: 1 }; placeCrop(); });
+
+  // aspect handling: ratio = width/height in pixels of the rotated image
+  function rotDims() { const p = pages[ed.i], r = ed.e.rot % 180; return r ? [p.h, p.w] : [p.w, p.h]; }
+  function targetRatio(key) {
+    if (key === "free") return null;
+    if (key === "1") return 1;
+    // A4: follow current crop orientation
+    const [RW, RH] = rotDims(), c = ed.e.crop;
+    return (c.w * RW >= c.h * RH) ? 297 / 210 : 210 / 297;
+  }
+  function applyRatio(key) {
+    const R = targetRatio(key); if (!R) return;
+    const [RW, RH] = rotDims(), c = ed.e.crop;
+    const cxm = c.x + c.w / 2, cym = c.y + c.h / 2;
+    // biggest box of ratio R inside current crop
+    let w = c.w, h = (c.w * RW / R) / RH;
+    if (h > c.h) { h = c.h; w = (c.h * RH * R) / RW; }
+    let x = Math.min(Math.max(0, cxm - w / 2), 1 - w), y = Math.min(Math.max(0, cym - h / 2), 1 - h);
+    ed.e.crop = { x, y, w, h };
+  }
+  function setRatioButtons() { document.querySelectorAll("[data-ratio]").forEach(b => b.classList.toggle("sel", b.dataset.ratio === ed.ratio)); }
+  document.querySelectorAll("[data-ratio]").forEach(b => b.addEventListener("click", () => {
+    ed.ratio = b.dataset.ratio; setRatioButtons();
+    if (ed.ratio !== "free") { ed.e.crop = { x: 0, y: 0, w: 1, h: 1 }; applyRatio(ed.ratio); }
+    placeCrop();
+  }));
+
+  // crop dragging
+  let drag = null;
+  const MIN = 0.06;
+  cropEl.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    const h = ev.target.closest(".h");
+    drag = { mode: h ? h.dataset.h : "move", sx: ev.clientX, sy: ev.clientY, c: { ...ed.e.crop }, pid: ev.pointerId };
+    try { cropEl.setPointerCapture(ev.pointerId); } catch (_) {}
+  });
+  cropEl.addEventListener("pointermove", (ev) => {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    const dx = (ev.clientX - drag.sx) / ed.box.w, dy = (ev.clientY - drag.sy) / ed.box.h, o = drag.c;
+    let { x, y, w, h } = o;
+    if (drag.mode === "move") {
+      x = Math.min(Math.max(0, o.x + dx), 1 - o.w); y = Math.min(Math.max(0, o.y + dy), 1 - o.h);
+    } else {
+      const west = drag.mode.includes("w"), north = drag.mode.includes("n");
+      let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+      if (west) x1 = Math.min(Math.max(0, x1 + dx), x2 - MIN); else x2 = Math.max(Math.min(1, x2 + dx), x1 + MIN);
+      if (north) y1 = Math.min(Math.max(0, y1 + dy), y2 - MIN); else y2 = Math.max(Math.min(1, y2 + dy), y1 + MIN);
+      w = x2 - x1; h = y2 - y1;
+      const R = targetRatio(ed.ratio);
+      if (R) {
+        const [RW, RH] = rotDims();
+        let hh = (w * RW / R) / RH;
+        const maxH = north ? (o.y + o.h) : (1 - o.y);
+        if (hh > maxH) { hh = maxH; w = (hh * RH * R) / RW; }
+        h = hh;
+        if (west) x1 = (o.x + o.w) - w;
+        if (north) y1 = (o.y + o.h) - h;
+      }
+      x = x1; y = y1;
+    }
+    ed.e.crop = { x, y, w, h };
+    placeCrop();
+  });
+  const endDrag = () => { drag = null; };
+  cropEl.addEventListener("pointerup", endDrag);
+  cropEl.addEventListener("pointercancel", endDrag);
+
+  // filter chips with live mini previews
+  function buildFilterChips() {
+    const box = $("filters"); box.textContent = "";
+    const p = pages[ed.i];
+    const mini = fitCanvas(process(p.small || fitCanvas(p.preview, THUMB_PX), { ...newEdit(), rot: ed.e.rot, crop: ed.e.crop }), 128);
+    FILTERS.forEach(([key, label]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "fchip"; b.dataset.f = key;
+      b.setAttribute("aria-pressed", ed.e.filter === key ? "true" : "false");
+      const out = process(mini, { ...newEdit(), filter: key });
+      const cv = mk(64 * 2, 64 * 2), cx = cv.getContext("2d");
+      const s = Math.max(cv.width / out.width, cv.height / out.height);
+      cx.drawImage(out, (cv.width - out.width * s) / 2, (cv.height - out.height * s) / 2, out.width * s, out.height * s);
+      b.appendChild(cv);
+      const t = document.createElement("span"); t.textContent = label; b.appendChild(t);
+      b.addEventListener("click", () => {
+        ed.e.filter = key;
+        box.querySelectorAll(".fchip").forEach(n => n.setAttribute("aria-pressed", n.dataset.f === key ? "true" : "false"));
+        draw();
+      });
+      box.appendChild(b);
+    });
+  }
+  document.querySelector('[data-tab="filter"]').addEventListener("click", buildFilterChips);
+
   // ---------- build PDF ----------
-  function buildPdf() {
+  async function buildPdf() {
     const { jsPDF } = window.jspdf;
     const q = +$("quality").value / 100;
     let doc = null;
-    pages.forEach((p) => {
-      const L = pageLayout(p);
-      const or = L.pw > L.ph ? "l" : "p";
+    for (let i = 0; i < pages.length; i++) {
+      setStatus("Generando página " + (i + 1) + " de " + pages.length + "…");
+      await new Promise(r => setTimeout(r, 0));
+      const p = pages[i], L = pageLayout(p), or = L.pw > L.ph ? "l" : "p";
       if (!doc) doc = new jsPDF({ orientation: or, unit: "mm", format: [L.pw, L.ph], compress: true });
       else doc.addPage([L.pw, L.ph], or);
-      const data = rotatedCanvas(p).toDataURL("image/jpeg", q);
-      doc.addImage(data, "JPEG", L.x, L.y, L.w, L.h, undefined, "FAST");
-    });
+      const out = process(await getFull(p), p.edit);
+      doc.addImage(out.toDataURL("image/jpeg", q), "JPEG", L.x, L.y, L.w, L.h, undefined, "FAST");
+      out.width = out.height = 0;
+    }
     return doc.output("blob");
   }
   function cleanName() {
     let n = ($("fname").value || "documento").trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\.pdf$/i, "");
     return (n || "documento") + ".pdf";
   }
-  function makeBlob() {
-    if (!window.jspdf) { setStatus("No se cargó el generador de PDF. Recarga la app.", true); return null; }
-    try { return buildPdf(); }
-    catch (e) { setStatus("No se pudo generar el PDF: " + e.message, true); return null; }
-  }
   function done(name, blob) { setStatus("Listo: " + name + " (" + (blob.size / 1048576).toFixed(1) + " MB, " + pages.length + " pág.)"); }
   async function run(btn, fn) {
     if (!pages.length) return;
-    btn.disabled = true; setStatus("Generando PDF…");
-    await new Promise(r => setTimeout(r, 30));
-    const blob = makeBlob();
+    if (!window.jspdf) { setStatus("No se cargó el generador de PDF. Recarga la app.", true); return; }
+    btn.disabled = true;
+    let blob = null;
+    try { blob = await buildPdf(); }
+    catch (e) { setStatus("No se pudo generar el PDF: " + e.message, true); }
     if (blob) await fn(blob, cleanName());
     btn.disabled = false;
   }
@@ -478,10 +859,9 @@ button { font: inherit; cursor: pointer; }
     }
   }));
 
-  // ---------- example pages so the tool shows what it does ----------
+  // ---------- example pages ----------
   function sample(n, w, h, hue, label) {
-    const c = document.createElement("canvas"); c.width = w; c.height = h;
-    const x = c.getContext("2d");
+    const c = mk(w, h), x = c.getContext("2d");
     const g = x.createLinearGradient(0, 0, w, h);
     g.addColorStop(0, "hsl(" + hue + ",55%,72%)"); g.addColorStop(1, "hsl(" + (hue + 40) + ",50%,42%)");
     x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -489,17 +869,15 @@ button { font: inherit; cursor: pointer; }
     x.font = "600 " + Math.round(Math.min(w, h) / 7) + "px system-ui, sans-serif";
     x.textAlign = "center"; x.textBaseline = "middle";
     x.fillText(label, w / 2, h / 2);
-    return { id: ++uid, name: "ejemplo-" + n + ".jpg", canvas: c, rot: 0, sample: true };
+    const p = { id: ++uid, name: "ejemplo-" + n + ".jpg", full: c, w, h, preview: c, edit: newEdit(), sample: true };
+    refreshThumb(p);
+    return p;
   }
-  pages = [
-    sample(1, 900, 1200, 210, "Ejemplo 1"),
-    sample(2, 1400, 900, 150, "Ejemplo 2"),
-    sample(3, 1000, 1000, 20, "Ejemplo 3")
-  ];
+  pages = [sample(1, 900, 1200, 210, "Ejemplo 1"), sample(2, 1400, 900, 150, "Ejemplo 2"), sample(3, 1000, 1000, 20, "Ejemplo 3")];
   render();
+
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
-
 </body>
 </html>
