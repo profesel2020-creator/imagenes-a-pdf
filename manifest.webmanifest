@@ -1,7 +1,7 @@
 {
-  "name": "Imágenes a PDF",
-  "short_name": "Img a PDF",
-  "description": "Combina imágenes en un solo PDF, sin conexión.",
+  "name": "SELpdf",
+  "short_name": "SELpdf",
+  "description": "Combina imágenes en un solo PDF, sin conexión. Una App by Profesor Sel.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

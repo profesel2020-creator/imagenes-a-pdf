@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#2a49c9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Imágenes a PDF">
+<meta name="apple-mobile-web-app-title" content="SELpdf">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Imágenes a PDF</title>
+<title>SELpdf</title>
 <style>
 /* Layout: one column tool — settings strip, drop zone, grid of paper-shaped page cards, sticky export bar; full-screen dark editor per page */
 :root {
@@ -64,8 +64,11 @@ body.locked { overflow: hidden; }
   padding-block: 24px 120px;
   display: grid; gap: 18px;
 }
-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
-h1 { margin: 0; font-size: 1.6rem; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 52px; height: 52px; border-radius: 12px; object-fit: contain; flex: none; }
+.by { margin: 0; font-size: .82rem; color: var(--muted); letter-spacing: .01em; }
+h1 { line-height: 1.15; margin: 0; font-size: 1.6rem; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
 .sub { margin: 0; color: var(--muted); }
 
 .settings {
@@ -196,8 +199,14 @@ button { font: inherit; cursor: pointer; }
 
 <div class="wrap">
   <header>
-    <h1>Imágenes a PDF</h1>
-    <p class="sub">Todo se procesa en tu dispositivo; las imágenes no se suben a ningún lado.</p>
+    <div class="brand">
+      <img class="logo" src="logo.png" alt="" width="52" height="52">
+      <div>
+        <h1>SELpdf</h1>
+        <p class="by">una App by Profesor Sel</p>
+      </div>
+    </div>
+    <p class="sub">Combina imágenes en un PDF. Todo se procesa en tu dispositivo; las imágenes no se suben a ningún lado.</p>
   </header>
 
   <section class="settings" aria-label="Opciones del PDF">
