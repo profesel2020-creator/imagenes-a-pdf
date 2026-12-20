@@ -1,0 +1,29 @@
+{
+  "name": "selpdf",
+  "version": "0.1.0",
+  "description": "SELpdf: visor y creador PDF local multiplataforma",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "npm run build && playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/profesel2020-creator/imagenes-a-pdf.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/profesel2020-creator/imagenes-a-pdf/issues"
+  },
+  "homepage": "https://github.com/profesel2020-creator/imagenes-a-pdf#readme",
+  "dependencies": {
+    "pdfjs-dist": "5.4.624"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "pdf-lib": "1.17.1"
+  },
+  "private": true
+}

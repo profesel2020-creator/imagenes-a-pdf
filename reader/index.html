@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16243a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./vendor/pdfjs/web/pdf_viewer.css">
+<link rel="stylesheet" href="./reader.css">
+<title>SELpdf</title>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Inicio SELpdf"><img src="./logo.png" alt="" width="35" height="35"><strong>SELpdf</strong></a>
+  <div class="top-actions">
+    <button class="primary" id="open" type="button">Abrir PDF</button>
+    <input id="files" type="file" multiple accept=".pdf,application/pdf" hidden>
+    <a class="button" href="./converter.html">Imágenes a PDF</a>
+    <button id="save" data-doc disabled title="Las modificaciones pueden invalidar firmas digitales existentes.">Guardar copia</button>
+    <button id="share" data-doc disabled hidden>Compartir</button>
+    <button id="print" data-doc disabled>Imprimir</button>
+  </div>
+  <button id="install" type="button">Instalar</button>
+</header>
+<nav id="tabs" role="tablist" aria-label="Documentos abiertos" hidden></nav>
+<div class="toolbar" aria-label="Herramientas de lectura">
+  <button id="sidebar-toggle" data-doc disabled aria-expanded="false" title="Páginas y marcadores">☰ <span class="desktop-label">Páginas</span></button>
+  <div class="group">
+    <button id="prev" data-doc disabled aria-label="Página anterior">‹</button>
+    <label class="sr" for="page">Página</label><input type="number" id="page" min="1" value="1" data-doc disabled inputmode="numeric">
+    <span id="total">/ 0</span>
+    <button id="next" data-doc disabled aria-label="Página siguiente">›</button>
+  </div>
+  <div class="group">
+    <button id="minus" data-doc disabled aria-label="Alejar">−</button>
+    <label class="sr" for="zoom">Zoom</label><select id="zoom" data-doc disabled>
+      <option value="auto">Automático</option><option value="page-width">Ancho</option><option value="page-fit">Página</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="custom" hidden>Personalizado</option>
+    </select>
+    <button id="plus" data-doc disabled aria-label="Acercar">+</button>
+    <button id="rotate" data-doc disabled title="Girar visualización">↻</button>
+  </div>
+  <button id="search-toggle" data-doc disabled aria-label="Buscar" aria-expanded="false"><span aria-hidden="true">⌕</span><span class="desktop-label">Buscar</span></button>
+  <div class="group edit-group" aria-label="Anotaciones">
+    <button id="read" data-edit disabled aria-pressed="true">Leer</button>
+    <button id="highlight" data-edit disabled aria-pressed="false">Resaltar</button>
+    <button id="text" data-edit disabled aria-pressed="false">Texto</button>
+    <button id="ink" data-edit disabled aria-pressed="false">Dibujar</button>
+  </div>
+</div>
+<form id="searchbar" hidden role="search">
+  <label class="sr" for="query">Buscar texto</label><input id="query" type="search" placeholder="Buscar en el documento" autocomplete="off">
+  <button type="button" id="find-prev" aria-label="Coincidencia anterior">‹</button><button type="submit" aria-label="Coincidencia siguiente">›</button><span id="matches" aria-live="polite"></span>
+</form>
+<main id="main">
+  <aside id="sidebar" hidden>
+    <div class="side-label"><strong>Páginas</strong><button id="side-close" aria-label="Cerrar panel">×</button></div>
+    <div id="page-list"></div>
+    <h2>Marcadores</h2>
+    <div id="outline"></div>
+  </aside>
+  <div id="workspace">
+    <section id="welcome">
+      <img src="./logo.png" width="76" height="76" alt="">
+      <h1>Abre un documento PDF</h1>
+      <p>Lee, busca texto, rellena formularios y anota archivos sin subirlos a internet.</p>
+      <button class="primary large" id="open-welcome">Elegir archivos</button>
+      <span class="desktop-label">También puedes arrastrar documentos aquí.</span>
+      <a href="./converter.html">Crear PDF desde imágenes o cámara</a>
+    </section>
+  </div>
+</main>
+<footer><span id="status" role="status" aria-live="polite">SELpdf · procesamiento local</span><span id="offline"></span></footer>
+<div id="print-pages" aria-hidden="true"></div>
+<dialog id="password-dialog"><form method="dialog"><h2>PDF protegido</h2><p id="password-label">Introduce la contraseña para abrir el documento.</p><input id="password" type="password" required autocomplete="off" aria-label="Contraseña"><div class="dialog-actions"><button value="cancel" formnovalidate>Cancelar</button><button value="ok" class="primary">Abrir</button></div></form></dialog>
+<dialog id="install-dialog"><form method="dialog"><h2>Instalar SELpdf</h2><p>En Android, Windows o macOS, abre el menú del navegador y selecciona la opción de instalar aplicación si está disponible.</p><p>En iPhone o iPad, abre esta página en Safari, toca Compartir y elige Añadir a pantalla de inicio.</p><p>Espera a que termine la primera carga antes de usar SELpdf sin conexión.</p><div class="dialog-actions"><button class="primary" value="ok">Entendido</button></div></form></dialog>
+<script type="module" src="./reader.mjs"></script>
+</body>
+</html>
